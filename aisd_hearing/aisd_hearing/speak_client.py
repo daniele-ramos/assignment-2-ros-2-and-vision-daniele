@@ -13,6 +13,11 @@ class SpeakClient(Node):
     def __init__(self):
         super().__init__('speak_client')
 
+        # echo=True: repeat what was heard (Assignment 3 behaviour)
+        # echo=False: stay quiet and let ollama_responder answer instead
+        self.declare_parameter('echo', False)
+        self.echo = self.get_parameter('echo').value
+
         self.cli = self.create_client(Speak, 'speak')
 
         # Block until the speak node is running and the service is available
@@ -30,6 +35,10 @@ class SpeakClient(Node):
     def listener_callback(self, msg):
         # Called every time Whisper publishes a new sentence on 'words'
         self.get_logger().info('I heard: "%s"' % msg.data)
+
+        # In Ollama mode, don't repeat the question out loud
+        if not self.echo:
+            return
 
         # Build a new request with the text to speak
         req = Speak.Request()
