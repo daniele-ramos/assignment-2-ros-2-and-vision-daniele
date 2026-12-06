@@ -19,9 +19,6 @@ class SpeakClient(Node):
         while not self.cli.wait_for_service(timeout_sec=1.0):
             self.get_logger().info('service not available, waiting again...')
 
-        # Empty request object, reused for every call
-        self.req = Speak.Request()
-
         # Subscribe to the text published by words_publisher
         self.subscription = self.create_subscription(
             String,
@@ -34,9 +31,17 @@ class SpeakClient(Node):
         # Called every time Whisper publishes a new sentence on 'words'
         self.get_logger().info('I heard: "%s"' % msg.data)
 
-        # Ask the speak service to say what was heard, and wait for its answer
-        response = self.send_request('I heard: "%s"' % msg.data)
-        self.get_logger().info('I got: "%s"' % response)
+        # Build a new request with the text to speak
+        req = Speak.Request()
+        req.words = 'I heard: "%s"' % msg.data
+
+        # Send the request without blocking; response_callback runs when the answer arrives
+        future = self.cli.call_async(req)
+        future.add_done_callback(self.response_callback)
+
+    def response_callback(self, future):
+        # Called when the speak service finishes speaking and replies
+        self.get_logger().info('I got: "%s"' % future.result().response)
 
     def send_request(self, text):
         # Put the text in the request's 'words' field
