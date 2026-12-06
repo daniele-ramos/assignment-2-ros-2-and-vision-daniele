@@ -14,9 +14,9 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='aisd',
-    maintainer_email='aisd@todo.todo',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    maintainer_email='email="daniere@gmail.com">Daniele Ramos',
+    description='Speaks text out loud: a service that converts words to speech with gTTS',
+    license='No license',
     extras_require={
         'test': [
             'pytest',
@@ -24,6 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'speak = aisd_speaking.speak:main',
         ],
     },
 )
