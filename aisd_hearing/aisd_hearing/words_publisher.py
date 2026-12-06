@@ -41,6 +41,11 @@ class WordsPublisher(Node):
         text = String()
         text.data = self.mystt(fs, msg.data)                    # speech -> text with Whisper
         self.get_logger().info('I heard: "%s"' % text.data)
+
+        # Skip empty results (only noise was recorded), so the robot doesn't speak for nothing
+        if not text.data:
+            self.get_logger().info('Empty result, skipping...')
+            return
         self.publisher_.publish(text)                           # send the words on the 'words' topic
 
     def mystt(self,fs, audio):

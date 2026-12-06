@@ -16,16 +16,19 @@ class SpeakServer(Node):
         self.srv = self.create_service(Speak, 'speak', self.speak_callback)
 
     def speak_callback(self, request, response):
+        self.get_logger().info('Speaking: "%s"' % request.words)
         # In-memory file, so the audio never has to be saved to disk
         with io.BytesIO() as f:
             # Convert the requested text to English speech and write the mp3 into f
             gTTS(text=request.words, lang='en').write_to_fp(f)
+            self.get_logger().info('Audio generated, playing...')
             # Go back to the start of the buffer so it can be read
             f.seek(0)
             # Load the mp3 data as an audio segment (uses ffmpeg)
             song = AudioSegment.from_file(f, format="mp3")
             # Play it on the speakers; blocks until playback ends
             play(song)
+            self.get_logger().info('Done')
             # Tell the client the words were spoken
             response.response = "OK"
             return response
