@@ -3,11 +3,12 @@
 <package format="3">
   <name>aisd_speaking</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
-  <maintainer email="aisd@todo.todo">aisd</maintainer>
-  <license>TODO: License declaration</license>
+  <description>Speaks text out loud: a service that converts words to speech with gTTS</description>
+  <maintainer email="daniere@gmail.com">Daniele Ramos</maintainer>
+  <license>No license</license>
 
   <depend>rclpy</depend>
+  <depend>aisd_msgs</depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

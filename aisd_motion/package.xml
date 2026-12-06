@@ -3,9 +3,9 @@
 <package format="3">
   <name>aisd_motion</name>
   <version>0.0.0</version>
-  <description>TODO: Package aisd_m`otion</description>
-  <maintainer email="ramo0088@algonquinlive.com">aisd</maintainer>
-  <license>TODO: no license</license>
+  <description>Converts hand positions into velocity commands for the robot</description>
+  <maintainer email="daniere@gmail.com">Daniele Ramos</maintainer>
+  <license>No license</license>
 
   <depend>rclpy</depend>
   <depend>image_transport</depend>

@@ -3,9 +3,9 @@
 <package format="3">
   <name>aisd_vision</name>
   <version>0.0.0</version>
-  <description>TODO: Package aisd_motion</description>
-  <maintainer email="ramo0088@algonquinlive.com">aisd</maintainer>
-  <license>TODO: no license</license>
+  <description>Publishes camera frames and detects the hand with MediaPipe</description>
+  <maintainer email="daniere@gmail.com">Daniele Ramos</maintainer>
+  <license>No license</license>
 
   <depend>rclpy</depend>
   <depend>image_transport</depend>
