@@ -15,7 +15,7 @@ class SpeakClient(Node):
 
         # echo=True: repeat what was heard (Assignment 3 behaviour)
         # echo=False: stay quiet and let ollama_responder answer instead
-        self.declare_parameter('echo', False)
+        self.declare_parameter('echo', True)
         self.echo = self.get_parameter('echo').value
 
         self.cli = self.create_client(Speak, 'speak')
