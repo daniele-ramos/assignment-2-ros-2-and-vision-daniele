@@ -1,10 +1,10 @@
 #!/usr/bin/env python
 
-from std_msgs.msg import String
+from std_msgs.msg import String, Bool
 from aisd_msgs.srv import Speak
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import String, Bool
+
 
 import wave
 import struct
@@ -41,24 +41,22 @@ class WordsPublisher(Node):
             self.speech_end_ns = self.get_clock().now().nanoseconds
 
     def listener_callback(self, msg):
+        """        Called every time recording_publisher publishes a new .wav path"""
+
         # Ignore recordings made while the robot was speaking
         # The file name is the time the recording started (in nanoseconds)
         start_ns = int(os.path.basename(msg.data).split('.')[0])
-        
+
         # If the robot was speaking or if the start time of recording is before the end time of robot speech, ignore the recording
         if self.robot_speaking or start_ns < self.speech_end_ns: 
             self.get_logger().info('Skipping (robot was speaking): "%s"' % msg.data)
             return
 
-        # Called every time recording_publisher publishes a new .wav path
         self.get_logger().info('whisper is analysing: "%s"' % msg.data)
         audio_file = wave.open(msg.data)
         fs = audio_file.getframerate()
-        #audio_string = audio_file.readframes(-1)               # Not needed by Whisper, which reads the file itself
         audio_file.close()
-        #audio = [struct.unpack("<h", audio_string[i:i+2])[0]   # Not needed by Whisper, which reads the file itself
-        #         for i in range(0, len(audio_string), 2)]      # Not needed by Whisper, which reads the file itself
-
+        
         # Transcribe the file with Whisper and publish the text
         text = String()
         text.data = self.mystt(fs, msg.data)                    # speech -> text with Whisper
@@ -71,6 +69,11 @@ class WordsPublisher(Node):
         self.publisher_.publish(text)                           # send the words on the 'words' topic
 
     def mystt(self,fs, audio):
+        # Whisper works with 16 kHz audio; warn if the recording uses another rate
+        if fs != 16000:
+            self.get_logger().warn('Unexpected sample rate: %d Hz (expected 16000)' % fs)
+
+        # Speech-to-text with Whisper (fp16=False: running on the CPU)
         transcription = self.model.transcribe(audio,fp16=False, language='English')
         self.get_logger().info('transcribe_result is: "%s"' % transcription['text'])
         return transcription['text'].strip()

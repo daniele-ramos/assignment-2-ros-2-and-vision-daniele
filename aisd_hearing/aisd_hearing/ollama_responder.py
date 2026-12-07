@@ -3,9 +3,9 @@ import requests                         # HTTP client to talk to the local Ollam
 
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import String
-from aisd_msgs.srv import Speak
 from std_msgs.msg import String, Bool
+from aisd_msgs.srv import Speak
+
 
 OLLAMA_URL = 'http://localhost:11434/api/generate'
 SYSTEM_PROMPT = ('You are a friendly robot. Answer in one short sentences, '
