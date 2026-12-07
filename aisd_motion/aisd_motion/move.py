@@ -38,26 +38,26 @@ class Move(Node):
         if msg.xindex > 0.65:
             # Index finger on the right side of the image -> turn right
             self.get_logger().info('right')
-            angle = -1.0
+            angle = -0.1
             linear = 0.0   # turn in place
         elif msg.xindex < 0.35:
             # Index finger on the left side of the image -> turn left
             self.get_logger().info('left')
-            angle = 1.0
+            angle = 0.1
             linear = 0.0  # turn in place
         else:
             # Index finger near the center (0.35 to 0.65) -> no rotation (dead zone)
             angle = 0.0
             # --- Forward motion: based on the index finger vs. pinky position ---
-            if msg.xindex > msg.xpinky:
-                # Index finger to the right of the pinky (hand facing one way) -> move forward
-                self.get_logger().info('come')
-                linear = 1.0
+        if msg.xindex > msg.xpinky:
+            # Index finger to the right of the pinky (hand facing one way) -> move forward
+            self.get_logger().info('come')
+            linear = 0.5
             
-            else:
-                # Otherwise (hand turned the other way) -> stop
-                self.get_logger().info('stay')
-                linear = 0.0
+        else:
+            # Otherwise (hand turned the other way) -> stop
+            self.get_logger().info('stay')
+            linear = 0.0
 
         # Build the velocity message
         twist = Twist()
