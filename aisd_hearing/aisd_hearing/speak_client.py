@@ -1,6 +1,6 @@
 #!/usr/bin/env python
-
-from std_msgs.msg import String        # message type of the 'words' topic
+import threading
+from std_msgs.msg import String, Bool       # message type of the 'words' topic
 from aisd_msgs.srv import Speak        # custom service: request.words -> response.response
 import rclpy 
 from rclpy.node import Node
@@ -30,6 +30,13 @@ class SpeakClient(Node):
             'words',
             self.listener_callback,
             10)
+        
+        # Tells words_publisher when the robot is talking, so it can drop its own voice
+        self.speaking_pub = self.create_publisher(Bool, 'robot_speaking', 10)
+
+        # True while the robot is repeating a sentence
+        self.busy = False
+
         self.subscription  # prevent unused variable warning
 
     def listener_callback(self, msg):
@@ -39,6 +46,17 @@ class SpeakClient(Node):
         # In Ollama mode, don't repeat the question out loud
         if not self.echo:
             return
+
+        # Ignore new words while the robot is still speaking
+        if self.busy:
+            self.get_logger().info('Busy, ignoring: "%s"' % msg.data)
+            return
+        self.busy = True
+
+        # Tell words_publisher the robot is about to speak,
+        # so it drops any recording made from now on, including the robot's own voice
+        self.speaking_pub.publish(Bool(data=True))
+
 
         # Build a new request with the text to speak
         req = Speak.Request()
@@ -51,6 +69,13 @@ class SpeakClient(Node):
     def response_callback(self, future):
         # Called when the speak service finishes speaking and replies
         self.get_logger().info('I got: "%s"' % future.result().response)
+        # Wait a moment for the room echo to fade, then listen again
+        threading.Timer(0.5, self.release).start()
+
+    def release(self):
+        self.busy = False
+        # The robot finished speaking: words_publisher can accept new recordings again
+        self.speaking_pub.publish(Bool(data=False))
 
     def send_request(self, text):
         # Put the text in the request's 'words' field
