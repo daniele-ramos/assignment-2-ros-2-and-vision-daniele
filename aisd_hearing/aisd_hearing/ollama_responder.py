@@ -5,6 +5,7 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
 from aisd_msgs.srv import Speak
+from std_msgs.msg import String, Bool
 
 OLLAMA_URL = 'http://localhost:11434/api/generate'
 SYSTEM_PROMPT = ('You are a friendly robot. Answer in one short sentences, '
@@ -31,6 +32,9 @@ class OllamaResponder(Node):
         self.subscription = self.create_subscription(String, 'words', self.listener_callback, 10)
         self.answer_pub = self.create_publisher(String, 'answer', 10)
 
+        # Tells words_publisher when the robot is talking, so it can drop its own voice
+        self.speaking_pub = self.create_publisher(Bool, 'robot_speaking', 10)
+
         # True while the model is thinking or the robot is speaking
         self.busy = False
         self.get_logger().info('Using Ollama model: %s' % self.model)
@@ -42,6 +46,9 @@ class OllamaResponder(Node):
             self.get_logger().info('Busy, ignoring: "%s"' % msg.data)
             return
         self.busy = True
+        # Tell words_publisher the robot is busy (thinking and then speaking),
+        # so it drops any recording made from now on, including the robot's own voice
+        self.speaking_pub.publish(Bool(data=True))
 
         # The model takes a few seconds, so ask it in a background thread
         # instead of blocking the node
@@ -79,6 +86,8 @@ class OllamaResponder(Node):
 
     def release(self):
         self.busy = False
+        # The robot finished speaking: words_publisher can accept new recordings again
+        self.speaking_pub.publish(Bool(data=False)) 
         self.get_logger().info('Ready for the next question')
 
 

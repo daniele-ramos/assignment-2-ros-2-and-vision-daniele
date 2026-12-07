@@ -4,6 +4,7 @@ from std_msgs.msg import String
 from aisd_msgs.srv import Speak
 import rclpy
 from rclpy.node import Node
+from std_msgs.msg import String, Bool
 
 import wave
 import struct
@@ -23,11 +24,32 @@ class WordsPublisher(Node):
             'recording',
             self.listener_callback,
             10)
+
+        # Half-duplex: ignore recordings made while the robot was speaking
+        self.robot_speaking = False
+        self.speech_end_ns = 0
+        self.create_subscription(Bool, 'robot_speaking', self.speaking_callback, 10)
+
         self.subscription  # prevent unused variable warning
 
         self.model = whisper.load_model("base")
 
+    def speaking_callback(self, msg):
+        self.robot_speaking = msg.data
+        if not msg.data:
+            # Remember when the robot stopped talking
+            self.speech_end_ns = self.get_clock().now().nanoseconds
+
     def listener_callback(self, msg):
+        # Ignore recordings made while the robot was speaking
+        # The file name is the time the recording started (in nanoseconds)
+        start_ns = int(os.path.basename(msg.data).split('.')[0])
+        
+        # If the robot was speaking or if the start time of recording is before the end time of robot speech, ignore the recording
+        if self.robot_speaking or start_ns < self.speech_end_ns: 
+            self.get_logger().info('Skipping (robot was speaking): "%s"' % msg.data)
+            return
+
         # Called every time recording_publisher publishes a new .wav path
         self.get_logger().info('whisper is analysing: "%s"' % msg.data)
         audio_file = wave.open(msg.data)
